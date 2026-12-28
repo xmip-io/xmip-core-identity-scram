@@ -3,10 +3,14 @@
 //!
 //! A client refuses fewer iterations than [`LEAST_ITERATIONS`], as Kafka's
 //! does, so a server it never verified cannot ask for a password hashed so
-//! weakly that the proof gives it away.
+//! weakly that the proof gives it away; and more than its Location allows,
+//! [`Channel::MOST_ITERATIONS`] unless told otherwise, so one cannot hold a
+//! thread hashing for an hour.
 
 use authenticate::AuthenticateError;
+use authenticate::present::Channel;
 use authenticate::store::{client_key, salted_password_under, server_key};
+use authenticate::zeroed::Zeroizing;
 use codec::digest::Sha;
 
 use crate::message::{GS2_HEADER, ServerFinal, ServerFirst, escape};
@@ -24,8 +28,11 @@ const BINDING: &str = "biws";
 pub struct Client {
     sha: Sha,
     user: String,
-    password: String,
+    /// Wiped as the exchange is dropped.
+    password: Zeroizing<String>,
     nonce: String,
+    /// The most iterations it hashes the password with.
+    most: u32,
     /// The `ServerSignature` a server that knew the verifier sends, once
     /// the proof is made.
     expected: Option<Vec<u8>>,
@@ -49,10 +56,18 @@ impl Client {
         Self {
             sha,
             user: user.into(),
-            password: password.into(),
+            password: Zeroizing::new(password.into()),
             nonce: codec::base64::encode(&codec::random::array::<24>()),
+            most: Channel::MOST_ITERATIONS,
             expected: None,
         }
+    }
+
+    /// Hashing its password with `iterations` at most.
+    #[must_use]
+    pub const fn hashing_at_most(mut self, iterations: u32) -> Self {
+        self.most = iterations;
+        self
     }
 
     /// Under `nonce` rather than a random one: the published exchanges'.
@@ -85,7 +100,8 @@ impl Client {
     /// # Errors
     ///
     /// The server-first-message does not read, its nonce does not extend
-    /// this client's, or it asks for fewer than [`LEAST_ITERATIONS`].
+    /// this client's, or it asks for fewer than [`LEAST_ITERATIONS`] or
+    /// more than this client hashes with.
     pub fn last(&mut self, server_first: &str) -> Result<String, AuthenticateError> {
         let read = ServerFirst::parse(server_first)?;
         if !read.nonce.starts_with(&self.nonce) || read.nonce.len() == self.nonce.len() {
@@ -98,6 +114,12 @@ impl Client {
                 "the SCRAM server asks for {} iterations, fewer than the {LEAST_ITERATIONS} \
                  Xmip hashes a password with at least",
                 read.iterations
+            )));
+        }
+        if read.iterations > self.most {
+            return Err(AuthenticateError::new(format!(
+                "the SCRAM server asks for {} iterations, more than the {} its Location allows",
+                read.iterations, self.most
             )));
         }
         let sha = self.sha;
@@ -195,6 +217,22 @@ mod tests {
                 .message
                 .contains("4095 iterations")
         );
+        let endless = format!(
+            "r={}server,s=QSXCR+Q6sek8bf92,i={}",
+            exchange.nonce,
+            u32::MAX
+        );
+        let refused = client
+            .last(&endless)
+            .expect_err("a count that holds the thread should be refused");
+        assert!(refused.message.contains("more than"), "{refused}");
+        let raised = endless.replace("4294967295", "4097");
+        let mut held = Client::new(Sha::Sha256, "user", "pencil")
+            .with_nonce(exchange.nonce)
+            .hashing_at_most(4096);
+        assert!(held.last(&raised).is_err(), "over what it was told");
+        let mut held = held.hashing_at_most(4097);
+        assert!(held.last(&raised).is_ok(), "raised");
         let foreign = "r=another,s=QSXCR+Q6sek8bf92,i=4096";
         assert!(
             client

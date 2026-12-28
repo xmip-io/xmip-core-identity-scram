@@ -44,7 +44,7 @@ impl Presenter for ScramPresenter {
         &self,
         identity: Identity<'_>,
         form: Form,
-        _channel: &Channel,
+        channel: &Channel,
     ) -> Result<Box<dyn Exchange>, AuthenticateError> {
         let sha = match form {
             SHA_512 => Sha::Sha512,
@@ -59,7 +59,8 @@ impl Presenter for ScramPresenter {
             )));
         }
         Ok(Box::new(Proving {
-            client: Client::new(sha, identity.value, password),
+            client: Client::new(sha, identity.value, password)
+                .hashing_at_most(channel.most_iterations()),
             next: Next::First,
         }))
     }

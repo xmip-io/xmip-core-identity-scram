@@ -13,8 +13,10 @@
 //! can tell that the node knew the verifier too.
 //!
 //! An exchange is good for one final message. A name the store does not
-//! hold under the hash is answered with a salt derived from the name, the
-//! same every time, and is refused at the end like a wrong password.
+//! hold under the hash is answered with the store's decoy for it
+//! ([`CredentialStore::decoy`]) — a salt and a count like the ones it
+//! holds, the same every time — and is refused at the end like a wrong
+//! password.
 
 use authenticate::store::{CredentialStore, Verifier};
 use authenticate::{AuthenticateError, Authenticator};
@@ -86,12 +88,11 @@ fn make_room<V>(map: &mut HashMap<String, V>, age: impl Fn(&V) -> u64) {
 pub struct ScramAuthenticator {
     store: CredentialStore,
     nonces: NonceSource,
-    decoy: [u8; 16],
     exchanges: Mutex<Exchanges>,
 }
 
-/// The iterations alone: the verifiers and the decoy are secret, and the
-/// exchanges are its own.
+/// The iterations alone: the verifiers are secret, and the exchanges are
+/// its own.
 impl fmt::Debug for ScramAuthenticator {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ScramAuthenticator")
@@ -106,7 +107,6 @@ impl ScramAuthenticator {
         Self {
             store,
             nonces: Box::new(|| codec::base64::encode(&random::array::<16>())),
-            decoy: random::array(),
             exchanges: Mutex::new(Exchanges::default()),
         }
     }
@@ -154,16 +154,13 @@ impl ScramAuthenticator {
         let first = ClientFirst::parse(client_first)?;
         let nonce = format!("{}{}", first.nonce, (self.nonces)());
         let verifier = self.store.verifier_under(sha, &first.username).cloned();
-        let decoy;
-        let (salt, iterations) = if let Some(held) = &verifier {
-            (held.salt(), held.iterations())
-        } else {
-            let mut seed = codec::digest::Sha256::new();
-            seed.update(&self.decoy);
-            seed.update(first.username.as_bytes());
-            decoy = seed.finish();
-            (&decoy[..16], self.store.iterations())
-        };
+        // Drawn for a name the store holds too, so neither takes longer.
+        let (salt, iterations) = self.store.decoy(sha, &first.username);
+        let (salt, iterations) = verifier
+            .as_ref()
+            .map_or((salt.as_slice(), iterations), |held| {
+                (held.salt(), held.iterations())
+            });
         let server_first = ServerFirst::write(&nonce, salt, iterations);
 
         let mut exchanges = self.exchanges();

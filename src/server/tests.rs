@@ -151,6 +151,23 @@ fn an_unknown_name_is_answered_like_a_known_one_and_refused_at_the_end() {
 }
 
 #[test]
+fn an_unknown_name_is_not_told_from_an_imported_one_by_its_iterations() {
+    // The store derives with another count than its imported user's.
+    let mut store = CredentialStore::with_iterations(ITERATIONS + 1);
+    store.insert_verifier("orders", Verifier::derive("pencil", &[7; 20], ITERATIONS));
+    let verifier = ScramAuthenticator::new(store);
+    let answered = |user: &str| {
+        let first = verifier
+            .server_first(&Client::new(Sha::Sha256, user, "pencil").first())
+            .expect("the client-first-message should be answered");
+        let read = ServerFirst::parse(&first).expect("the message should read");
+        (read.iterations, read.salt.len())
+    };
+    assert_eq!(answered("orders"), (ITERATIONS, 20));
+    assert_eq!(answered("mallory"), answered("orders"));
+}
+
+#[test]
 fn a_claim_for_another_name_and_another_binding_are_refused_saying_so() {
     let verifier = published();
     verifier
