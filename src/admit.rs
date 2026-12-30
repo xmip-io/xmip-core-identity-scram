@@ -1,5 +1,5 @@
 //! The inward side a far end steps a SCRAM login through
-//! (`authenticate::admit`): the server-first-message, then the client's
+//! (`identity::authenticate::admit`): the server-first-message, then the client's
 //! proof as a claim for the gates.
 //!
 //! The claim is the `scram` mechanism's, its value the user and its proof
@@ -13,10 +13,10 @@
 
 use std::sync::Arc;
 
-use authenticate::AuthenticateError;
-use authenticate::admit::{Claim, Claiming, Inward, Opening};
 use codec::digest::Sha;
-use identify::Presented;
+use identity::authenticate::AuthenticateError;
+use identity::authenticate::admit::{Claim, Claiming, Inward, Opening};
+use identity::identify::Presented;
 
 use crate::message::{ClientFinal, ClientFirst, text};
 use crate::server::{PROOF, ScramAuthenticator};
@@ -114,9 +114,9 @@ const _: () = assert!(OFFERED.len() == NAMES.len());
 mod tests {
     use super::*;
     use crate::Client;
-    use authenticate::admit::{Admit, Answer, Gated, Proving};
-    use authenticate::present::Channel;
-    use authenticate::store::CredentialStore;
+    use identity::authenticate::admit::{Admit, Answer, Gated, Proving};
+    use identity::authenticate::present::Channel;
+    use identity::authenticate::store::CredentialStore;
 
     /// SASL's opening: the channel alone.
     const SASL: Opening<'static> = Opening::on(Channel::protected());

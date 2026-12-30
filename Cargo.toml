@@ -1,10 +1,10 @@
 [package]
-name = "xmip-core-authenticate-scram"
+name = "xmip-core-identity-scram"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/xmip-io/xmip-core-authenticate-scram"
-description = "Authenticate by SCRAM-SHA-256 or SCRAM-SHA-512, both sides: the client that proves a password it holds, and the RFC 5802 exchange on the server side against the capability's stored verifiers. A xmip-core-authenticate technology."
+repository = "https://github.com/xmip-io/xmip-core-identity-scram"
+description = "Authenticate by SCRAM-SHA-256 or SCRAM-SHA-512, both sides: the client that proves a password it holds, and the RFC 5802 exchange on the server side against the capability's stored verifiers. A xmip-core-identity technology."
 publish.workspace = true
 
 [lib]
@@ -15,10 +15,9 @@ path = "src/lib.rs"
 # (repository-model.md), and on no sibling (ADR-0050 section 6). The
 # mechanism is declared here (`mechanism()`; ADR-0068, amendment 2026-12-04)
 # in xmip-core's types, and the verdict is xmip-core-context's.
-authenticate = { workspace = true }
+identity = { workspace = true }
 xcore = { workspace = true }
-# identify for the claim it is handed, `identify::Presented`.
-identify = { workspace = true }
+# identify for the claim it is handed, `identity::identify::Presented`.
 context = { workspace = true }
 # The estate's base 64 (RFC 4648), which the credential travels in, and its
 # SHA family (codec::digest::Sha), which the mechanism is named by.

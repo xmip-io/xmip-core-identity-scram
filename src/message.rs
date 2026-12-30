@@ -12,7 +12,7 @@
 
 use std::borrow::Cow;
 
-use authenticate::AuthenticateError;
+use identity::authenticate::AuthenticateError;
 
 /// The GS2 header of a client that neither asks for channel binding nor
 /// acts for another: `n,,`, which a client-final-message echoes as `biws`.

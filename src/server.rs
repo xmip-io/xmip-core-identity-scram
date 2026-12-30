@@ -18,12 +18,12 @@
 //! holds, the same every time — and is refused at the end like a wrong
 //! password.
 
-use authenticate::store::{CredentialStore, Verifier};
-use authenticate::{AuthenticateError, Authenticator};
 use codec::digest::Sha;
 use codec::random;
 use context::Verified;
-use identify::Presented;
+use identity::authenticate::store::{CredentialStore, Verifier};
+use identity::authenticate::{AuthenticateError, Authenticator};
+use identity::identify::Presented;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
@@ -200,7 +200,7 @@ impl Authenticator for ScramAuthenticator {
     }
 
     fn verify(&self, presented: &Presented) -> Result<Verified, AuthenticateError> {
-        authenticate::account::user_claim(presented, &self.mechanism())?;
+        identity::authenticate::account::user_claim(presented, &self.mechanism())?;
         let message = presented.proof(PROOF).ok_or_else(|| {
             AuthenticateError::new(format!(
                 "no '{PROOF}' proof was presented with the username '{}'",

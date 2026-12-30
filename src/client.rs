@@ -7,11 +7,11 @@
 //! [`Channel::MOST_ITERATIONS`] unless told otherwise, so one cannot hold a
 //! thread hashing for an hour.
 
-use authenticate::AuthenticateError;
-use authenticate::present::Channel;
-use authenticate::store::{client_key, salted_password_under, server_key};
-use authenticate::zeroed::Zeroizing;
 use codec::digest::Sha;
+use identity::authenticate::AuthenticateError;
+use identity::authenticate::present::Channel;
+use identity::authenticate::store::{client_key, salted_password_under, server_key};
+use identity::authenticate::zeroed::Zeroizing;
 
 use crate::message::{GS2_HEADER, ServerFinal, ServerFirst, escape};
 use crate::{auth_message, mechanism_name, proof, signature};

@@ -10,9 +10,11 @@
 //! the verifier. The protocol frames the messages, Kafka's
 //! `SaslAuthenticate` say.
 
-use authenticate::AuthenticateError;
-use authenticate::present::{Channel, Exchange, Form, Frame, Identity, Presenter, Said, Step};
 use codec::digest::Sha;
+use identity::authenticate::AuthenticateError;
+use identity::authenticate::present::{
+    Channel, Exchange, Form, Frame, Identity, Presenter, Said, Step,
+};
 use xcore::{Mechanism, SecretKind};
 
 use crate::client::Client;
@@ -49,7 +51,12 @@ impl Presenter for ScramPresenter {
         let sha = match form {
             SHA_512 => Sha::Sha512,
             SHA_256 => Sha::Sha256,
-            _ => return Err(authenticate::present::unpresented(&self.mechanism(), form)),
+            _ => {
+                return Err(identity::authenticate::present::unpresented(
+                    &self.mechanism(),
+                    form,
+                ));
+            }
         };
         let password = identity.held(SecretKind::Password, "scram")?;
         if identity.value.is_empty() {
@@ -112,7 +119,7 @@ mod tests {
     use super::*;
     use crate::ScramAuthenticator;
     use crate::message::ClientFinal;
-    use authenticate::store::CredentialStore;
+    use identity::authenticate::store::CredentialStore;
     use std::assert_matches;
     use xcore::{Secret, SecretName};
 
@@ -156,9 +163,9 @@ mod tests {
                     .step(server_first.as_bytes())
                     .expect("the server-first-message should be answered"),
             );
-            let claim = identify::Presented::passed(crate::mechanism(), "orders")
+            let claim = identity::identify::Presented::passed(crate::mechanism(), "orders")
                 .with_proof(crate::PROOF, &last);
-            authenticate::Authenticator::verify(&server, &claim)
+            identity::authenticate::Authenticator::verify(&server, &claim)
                 .expect("the server should check the proof");
             let nonce = ClientFinal::parse(&last)
                 .expect("the client-final-message should read")

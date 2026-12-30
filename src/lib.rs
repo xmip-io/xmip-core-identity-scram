@@ -23,15 +23,15 @@
 //! server.rs       the server's side, against the CredentialStore
 //! message.rs      the four messages read and written, names escaped
 //! present.rs      outward: the client presenting a Party's password
-//!                 (authenticate::present)
+//!                 (identity::authenticate::present)
 //! admit.rs        inward: a far end's login, its claim for the gates
-//!                 (authenticate::admit)
+//!                 (identity::authenticate::admit)
 //! ```
 //!
 //! **One mechanism, both sides, one module.** A client computes a proof
 //! with the keys a server checks it with — `SaltedPassword`, `ClientKey`
 //! and `ServerKey`, derived where the store derives its verifiers
-//! (`authenticate::store`) — so the two sides cannot disagree (the owner,
+//! (`identity::authenticate::store`) — so the two sides cannot disagree (the owner,
 //! 2026-12-04: *Each authentication should be in its module aka repo*).
 //! A protocol keeps only what frames the four messages, Kafka's
 //! `SaslAuthenticate` say; until 2026-12-04 this crate spoke SHA-256 alone,
@@ -131,7 +131,7 @@ pub(crate) mod published;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use authenticate::store::{client_key, salted_password_under, server_key};
+    use identity::authenticate::store::{client_key, salted_password_under, server_key};
 
     #[test]
     fn the_offered_mechanisms_are_named_as_a_server_lists_them() {

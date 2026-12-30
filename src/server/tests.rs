@@ -61,7 +61,7 @@ fn an_enrolled_password_proves_a_claim_under_either_hash_and_a_wrong_one_is_refu
             let last = client
                 .last(&server_first)
                 .expect("the client should answer with its proof");
-            let bare = Presented::passed(authenticate::mechanism::username(), "alice")
+            let bare = Presented::passed(identity::authenticate::mechanism::username(), "alice")
                 .with_proof(PROOF, &last);
             assert_eq!(
                 verifier.verify(&bare).expect("the proof should be checked"),
@@ -208,7 +208,7 @@ fn a_missing_proof_and_another_mechanism_are_refused_by_name() {
         "{}",
         failure.message
     );
-    let key = Presented::passed(authenticate::mechanism::api_key(), "k-1")
+    let key = Presented::passed(identity::authenticate::mechanism::api_key(), "k-1")
         .with_proof(PROOF, CLIENT_FINAL);
     let failure = published()
         .verify(&key)
